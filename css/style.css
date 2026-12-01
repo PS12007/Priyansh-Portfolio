@@ -35,8 +35,22 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 html { background: var(--bg); }
 html[data-bg='chrome'] body { background: radial-gradient(90vmax 70vmax at 78% 46%, #2b2c3c, transparent 60%), var(--bg); }
 html[data-bg='mono'] body { background: radial-gradient(80vmax 60vmax at 80% 30%, #26262a, transparent 62%), var(--bg); }
-.bg, .veil { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.bg { z-index: 0; animation: fade 2.6s ease both; }
+html[data-bg='spring'] body { background: linear-gradient(#3c6cb0, #c5d0dc 45%, #f5d6b5 60%, #2c4f78 61%, #447339 80%); }
+.bg, .veil, .pixel { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.bg { z-index: 0; animation: fade 2.6s ease; transition: opacity 1.8s ease; }
+html[data-bg='spring'] .bg { opacity: 0; }
+/* spring: the low-res canvas is scaled up by a whole number with hard edges */
+.pixel { z-index: 0; overflow: hidden; opacity: 0; transition: opacity 1.8s ease; }
+html[data-bg='spring'] .pixel { opacity: 1; }
+.pixel canvas { position: absolute; left: 0; top: 0; image-rendering: crisp-edges; image-rendering: pixelated; }
+/* shade the edges and the middle so the text and nav stay readable over a bright scene */
+.pixel::after {
+  content: ''; position: absolute; inset: 0;
+  background:
+    radial-gradient(42% 22% at 50% 47%, #0a1a3a6b, transparent 100%),
+    linear-gradient(90deg, #0a1a3a52, transparent 11%, transparent 89%, #0a1a3a52),
+    linear-gradient(180deg, #0a1a3a33, transparent 14%);
+}
 .veil { z-index: 1; background: var(--bg); opacity: var(--veil, 0); }
 @keyframes fade { from { opacity: 0; } }
 .top-fade {
@@ -70,6 +84,10 @@ html[data-bg='mono'] body { background: radial-gradient(80vmax 60vmax at 80% 30%
 /* ---------------------------------------------------------------- background switch */
 :root { transition: --accent 1.2s; }
 html[data-bg='mono'] { --accent: #ffffff; }
+/* spring is bright: lighter text with a deep-blue halo instead of a dark scene */
+html[data-bg='spring'] { --accent: #ffd2e1; --ink-2: #eef2fa; --ink-3: #dde5f3; }
+html[data-bg='spring'] main { text-shadow: 0 0 16px #0b1f4ad9, 0 0 4px #0b1f4ae6, 0 1px 2px #0b1f4a; }
+html[data-bg='spring'] .nav, html[data-bg='spring'] .side { text-shadow: 0 0 10px #0b1f4a, 0 0 3px #0b1f4a; }
 .switch {
   position: fixed; z-index: 10; right: 28px; bottom: 24px; display: flex; padding: 3px; border-radius: 999px;
   background: #0c0c1099; border: 1px solid #ffffff1f;
@@ -78,13 +96,14 @@ html[data-bg='mono'] { --accent: #ffffff; }
   animation: fade 1.2s ease 2s both;
 }
 .switch::before {
-  content: ''; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px;
+  content: ''; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3); border-radius: 999px;
   background: linear-gradient(180deg, #ffffff24, #ffffff0d); box-shadow: inset 0 0 0 1px #ffffff1a;
   transition: transform .6s var(--ease);
 }
 html[data-bg='mono'] .switch::before { transform: translateX(100%); }
+html[data-bg='spring'] .switch::before { transform: translateX(200%); }
 .switch button {
-  position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; width: 92px; height: 30px; border-radius: 999px;
+  position: relative; display: flex; align-items: center; justify-content: center; width: 38px; height: 30px; border-radius: 999px;
   font-family: var(--mono); font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: #ffffff73;
   transition: color .4s;
 }
@@ -196,8 +215,6 @@ main { position: relative; z-index: 4; text-shadow: 0 0 14px #07070a, 0 0 3px #0
 }
 @media (max-width: 640px) {
   .switch { right: 14px; bottom: 14px; }
-  .switch button { width: 40px; }
-  .switch button span { display: none; }
   body { font-size: 16.5px; }
   .intro { font-size: 17.5px; }
   .proj-head { flex-wrap: wrap; gap: 0 12px; }
