@@ -3,12 +3,14 @@
    chrome  a liquid-mercury sculpture: a raymarched field of merging blobs,
            shaded as a mirror reflecting a dark studio, with a thin-film tint.
    mono    black-and-white ink: domain-warped noise, filaments, a soft beam.
+   spring  is not drawn here: js/spring.js paints a pixel-art meadow on its own
+           canvas, and this one fades out and stops rendering while it shows.
 
    Nothing here reads the cursor. The background runs on its own. */
 (() => {
   const root = document.documentElement;
   const canvas = document.getElementById('bg');
-  const MODES = ['chrome', 'mono'];
+  const MODES = ['chrome', 'mono', 'spring'];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const VERT = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
@@ -120,17 +122,24 @@ void main(){
 
   /* ---------------------------------------------------------------- mode + switch */
   let mode = MODES.includes(root.dataset.bg) ? root.dataset.bg : 'chrome';
-  let mix = mode === 'mono' ? 1 : 0, mixFrom = mix, mixTo = mix, mixStart = 0;
+  let mix = mode === 'mono' ? 1 : 0, mixFrom = mix, mixTo = mix, mixStart = 0, modeAt = -1e9;
   const FADE = 1800;
 
   function setMode(next) {
     if (!MODES.includes(next) || next === mode) return;
-    mode = next;
+    const prev = mode;
+    mode = next; modeAt = performance.now();
     root.dataset.bg = next;
     try { sessionStorage.setItem('bg', next); } catch (e) {}
     syncSwitch();
-    mixFrom = mix; mixTo = next === 'mono' ? 1 : 0; mixStart = performance.now();
-    if (gl && (reduce || !running)) requestAnimationFrame(frame);
+    document.dispatchEvent(new CustomEvent('bgchange', { detail: next }));
+    if (next !== 'spring') {
+      const to = next === 'mono' ? 1 : 0;
+      /* coming back from spring the shader was hidden, so jump straight to the new look */
+      if (prev === 'spring') mix = mixFrom = mixTo = to;
+      else { mixFrom = mix; mixTo = to; mixStart = modeAt; }
+    }
+    if (gl && !raf) raf = requestAnimationFrame(frame);
   }
   function syncSwitch() {
     document.querySelectorAll('.switch button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.bg === mode)));
@@ -171,6 +180,8 @@ void main(){
   function frame(now) {
     raf = 0;
     if (!gl) return;
+    /* spring covers this canvas: stop drawing once it has faded out */
+    if (mode === 'spring' && now - modeAt > FADE + 300) return;
     /* ease the crossfade */
     if (mix !== mixTo) {
       const k = Math.min(1, (now - mixStart) / FADE), e = k * k * (3 - 2 * k);
